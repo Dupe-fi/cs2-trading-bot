@@ -1,0 +1,13 @@
+{
+  "name": "cs2-trading-bot",
+  "version": "1.0.0",
+  "description": "Minimal CS2 trading bot for the Dupe API",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.6"
+  },
+  "scripts": {
+    "start": "node --env-file=.env bot.js"
+  }
+}
