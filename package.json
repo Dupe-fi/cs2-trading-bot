@@ -9,5 +9,6 @@
   },
   "scripts": {
     "start": "node --env-file=.env bot.js"
-  }
+  },
+  "license": "MIT"
 }

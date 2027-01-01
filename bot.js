@@ -35,16 +35,16 @@ async function findListing(maxPrice, seen) {
   return data.find((item) => item.hash_name === ITEM_NAME && !seen.has(item.id));
 }
 
-// Repeats the same request until Dupe reports a final result. The order number
-// identifies the purchase, so repeating it never pays twice.
+// Returns the price paid, or 0 if the listing could not be bought. Repeats the same
+// request until the result is final. The order number stops it from paying twice.
 async function buy(listing) {
   const order = { items: [{ id: listing.id }], order_number: `bot-${listing.id}` };
 
   while (true) {
     const { status, data, error } = await api("/buy/api-purchase", order).catch(() => ({}));
 
-    if (status === 200) return true;
-    if (status === 400 && data?.code !== "insufficient_usdc") return false;
+    if (status === 200) return Number(data.purchase?.trades[0]?.price ?? listing.price);
+    if (status === 400 && data?.code !== "insufficient_usdc") return 0;
     if ([400, 401, 403, 409].includes(status)) {
       throw new Error(`Purchase stopped (${status}): ${data?.code ?? error}`);
     }
@@ -68,11 +68,12 @@ while (BUDGET - spent >= 0.01) {
 
     if (DRY_RUN !== "false") {
       console.log("Dry run, not buying");
-    } else if (await buy(listing)) {
-      spent += listing.price;
-      console.log(`Bought. Spent $${spent.toFixed(2)} of $${BUDGET}`);
     } else {
-      console.log("Not bought, moving on");
+      const paid = await buy(listing);
+      spent += paid;
+      console.log(
+        paid ? `Bought for $${paid}. Spent $${spent.toFixed(2)} of $${BUDGET}` : "Not bought, moving on",
+      );
     }
   }
   await sleep(5_000);
